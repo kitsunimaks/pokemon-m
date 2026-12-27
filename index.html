@@ -507,8 +507,8 @@ function mossPlatform(w,h,main){
  }
 }
 // World 4: read the three pyramid seals from west to east.
-const gateX=4800,ruinsEnd=9600,monuments=[1150,2460,3820];
-const dunes=[],sandGaps=[740,1660,2100,3010,3410,4310,5250,5740,6120,6730,7210,7660,8180,8700,9130];
+const ruinsEnd=forestEnd,gateX=Math.round(ruinsEnd/2),monuments=[1150,3950,6930];
+const dunes=[],sandGaps=[740,1660,2100,3010,3410,4460,4930,5400,5970,6420,7420,7880,8775,9265,9645,10255,10735,11185,11705,12225,12655,13235,13720,14310,14760,15390,15820,16240];
 let sandStart=0;
 for(const edge of [...sandGaps,ruinsEnd+500]){
  dunes.push([sandStart,410,edge-sandStart]);
@@ -520,7 +520,7 @@ for(const edge of [...sandGaps,ruinsEnd+500]){
  sandStart=edge+gap
 }
 for(const x of monuments)dunes.push([x-172,328,112],[x-54,248,108],[x+60,328,112]);
-const sentries=[480,958,1430,1950,2740,3250,4100,4590,5090,5500,5920,6420,6570,6960,7480,7920,8410,8970,9380].map((x,i)=>[x,410,i%3,48]);
+const sentries=[480,958,1430,1950,2740,3250,3660,4250,4710,5170,5660,6200,6640,7210,7680,8070,8615,9025,9445,9945,10095,10485,11005,11445,11935,12495,12985,13510,13980,14145,14545,15020,15220,15610,16070,16480].map((x,i)=>[x,410,i%3,48]);
 let code=[],found=0,unlocked=false,doorLift=0;
 function resetRuins(){
  const digits=[1,2,3,4,5,6,7,8,9];
@@ -567,7 +567,7 @@ function ruinsStep(dt){
   else if(!unlocked&&toastTime<=0)notify('Go left to pyramid '+(found+1)+' and jump to the top!')
  }
  if(net)return;
- for(const x of [4990,6280,7860,9290])if(p.x>=x&&checkpoint.x<x&&p.on){
+ for(const x of [8515,9805,11355,12835,14470,15990])if(p.x>=x&&checkpoint.x<x&&p.on){
   checkpoint={x};p.hp=3;notify('Temple checkpoint',1.2)
  }
 }
@@ -586,7 +586,7 @@ function sandSky(){
  for(let i=0;i<34;i++)circle((i*179+time*44)%(W+25),180+i*53%212+sin(i+time)*8,1.6,'#fff6bbac')
 }
 function ruinsArt(){
- for(const x of [330,1380,2250,2820,3640,4170]){
+ for(const x of [330,1380,2250,2820,3640,4170,4660,5100,5700,6160,6540,7240,7590,8050]){
   g.save();g.translate(x,410);line(0,0,-12,-121,'#804234',15);
   for(let j=0;j<9;j++)leaf(-12,-120,j*.74,.97,j%2?'#117879':'#40b481','#155661');
   circle(-8,-109,8,'#863d24');g.restore()

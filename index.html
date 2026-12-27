@@ -1760,6 +1760,7 @@ function clearKeys(keepDirections=false){
  }
  for(let k in keys)keys[k]=false;
  for(const k of held.values())keys[k]=true;
+ syncDirection();
  jumpBuffer=0;specialLock=false;document.querySelectorAll('.pad').forEach(e=>e.classList.remove('down'))
 }
 function press(k){
@@ -1777,23 +1778,46 @@ function press(k){
  keys[k]=true;
 }
 function release(k){keys[k]=false;if(k==='special')specialLock=false}
+function isDirection(k){return k==='left'||k==='right'}
+// Map iteration preserves press order, even when two devices hold the same action.
+function syncDirection(){
+ let active;
+ for(const k of held.values())if(isDirection(k))active=k;
+ keys.left=active==='left';keys.right=active==='right'
+}
 function holdInput(source,k){
  if(mode!=='play'||held.has(source))return;
  held.set(source,k);
  if(!keys[k])press(k)
+ if(isDirection(k))syncDirection()
 }
 function releaseInput(source){
  const k=held.get(source);
  if(!held.delete(source))return;
  if(![...held.values()].includes(k))release(k);
+ if(isDirection(k))syncDirection();
  if(typeof source==='number'&&![...held].some(([s,v])=>typeof s==='number'&&v===k))$(k).classList.remove('down')
 }
 for(let id of ['left','right','jump','attack','special']){
  let el=$(id);
- el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('down');holdInput(e.pointerId,id)};
- function up(e){if(held.get(e.pointerId)===id)releaseInput(e.pointerId)}
- el.onpointerup=el.onpointercancel=el.onlostpointercapture=up;
+ el.onpointerdown=e=>{
+  e.preventDefault();
+  if(mode!=='play')return;
+  el.setPointerCapture(e.pointerId);
+  el.classList.add('down');holdInput(e.pointerId,id)
+ };
+ if(isDirection(id))el.onpointermove=e=>{
+  const prev=held.get(e.pointerId);
+  if(!isDirection(prev)||mode!=='play')return;
+  const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pad')?.id;
+  if(isDirection(next)&&next!==prev){
+   releaseInput(e.pointerId);holdInput(e.pointerId,next);$(next).classList.add('down')
+  }
+ };
 }
+// A release can arrive outside the original button or after capture is interrupted.
+for(const event of ['pointerdown','pointerup','pointercancel','lostpointercapture'])
+ addEventListener(event,e=>releaseInput(e.pointerId),true);
 const mapping={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyE:'attack',KeyX:'attack',KeyZ:'attack',KeyF:'attack',KeyQ:'special'};
 addEventListener('keydown',e=>{
  if(mode==='menu')return;

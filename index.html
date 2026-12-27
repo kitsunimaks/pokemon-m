@@ -104,7 +104,7 @@ button{font-family:inherit;cursor:pointer;touch-action:none;color:white;border:0
 <form id="joinForm" novalidate>
 <input id="nick" autocomplete="nickname" minlength="2" maxlength="16" required aria-label="Player name" placeholder="Enter your player name">
 <div id="choices" aria-label="Choose your Pokémon"></div>
-<p>5 hearts · Knockout +1 · Defeat −1<br>⭐ +5 energy · Press Q at 50 to fire three shots</p>
+<p>5 hearts · Knockout +1 · Defeat −1<br>⭐ +5 energy · Press Q at 50 for a special attack</p>
 <p role="status" id="status"></p>
 <button type="button" id="backHome">Back</button>
 <button class="primary" type="submit" id="startOnline">Start</button>
@@ -114,6 +114,28 @@ button{font-family:inherit;cursor:pointer;touch-action:none;color:white;border:0
 <div id="travel" hidden><button id="prevMap" aria-label="Previous map">◀</button><span id="place"></span><button id="nextMap" aria-label="Next map">▶</button></div>
 <div id="rank" hidden></div><div id="events" aria-live="polite"></div>
 <canvas id="c"></canvas>
+<style>
+#portal{position:absolute;top:21px;right:172px;width:32px;height:32px;border-radius:50%;background:white;box-shadow:0 2px 6px #20394466;border:3px solid #d5faff}
+.network #portal,#portal[hidden]{display:none}
+@media(max-width:660px){#portal{right:18px;top:119px}}
+#warp{width:min(360px,92vw);border:3px solid white;border-radius:26px;padding:20px;background:#fffbed;color:#193e60;text-align:center;max-height:92dvh;overflow:auto;touch-action:pan-y}
+#warp::backdrop{background:#102e48ac}
+#warpForm{display:grid;gap:12px}
+#warp input,#warp select{font:inherit;width:100%;padding:8px;user-select:text;touch-action:auto}
+#warp button{padding:10px 18px;background:#174565;border-radius:18px}
+</style>
+<button id="portal" aria-label="Teleport" title="Teleport" hidden></button>
+<dialog id="warp"><form id="warpForm" autocomplete="off">
+<strong>Teleport</strong>
+<select id="warpMap" aria-label="World">
+<option value="1">Sunny Sprout Valley</option><option value="2">Crystal Cavern</option>
+<option value="3">Firefly Forest</option><option value="4">Golden Dunes</option>
+</select>
+<label>Position <output id="distance"></output><input type="range" id="where" min="0" max="100"></label>
+<input id="passcode" type="password" inputmode="numeric" placeholder="Enter code" aria-label="Teleport code" maxlength="64" required autocomplete="off">
+<span id="warpNote" role="status"></span>
+<div><button type="button" id="cancelWarp">Cancel</button> <button id="goWarp">Teleport</button></div>
+</form></dialog>
 <button id="bag" aria-label="Team bag" title="Choose a Pokemon (B cycles)">&#127890;</button>
 <button id="pause" aria-label="Pause">Ⅱ</button>
 <button id="sound" aria-label="Sound">♪</button>
@@ -518,10 +540,11 @@ function gatePuzzle(){
   const button=document.createElement('button');button.textContent=text;button.onclick=action;box.append(button)
  }
  for(const n of [...code].sort((a,b)=>a-b))add(n,()=>{
-  if(mode!=='lock')return;
+  if(mode!=='lock'||net?.answer)return;
   if(n!==code[index]){index=0;display();$('title').textContent='Try again!';beep(175);return}
   index++;display();beep(420+index*130);
   if(index===3){
+   if(net){net.answer=code.join('');$('title').textContent='Opening...';return}
    unlocked=true;mode='play';$('overlay').style.display='none';
    checkpoint={x:gateX-90};notify('Gate unlocked! Enter the pyramid.');melody([440,554,659,880])
   }
@@ -530,7 +553,7 @@ function gatePuzzle(){
  add('Show clues',()=>{$('title').textContent=code.join('  >  ')})
 }
 function ruinsStep(dt){
- if(found<3){
+ if(!net&&found<3){
   const x=monuments[found];
   if(Math.abs(p.x-x)<54&&Math.abs(p.y-248)<20){
    burst(x,212,'#7fffff');beep(730);checkpoint={x};found++;
@@ -543,6 +566,7 @@ function ruinsStep(dt){
   if(!unlocked&&found===3)gatePuzzle();
   else if(!unlocked&&toastTime<=0)notify('Go left to pyramid '+(found+1)+' and jump to the top!')
  }
+ if(net)return;
  for(const x of [4990,6280,7860,9290])if(p.x>=x&&checkpoint.x<x&&p.on){
   checkpoint={x};p.hp=3;notify('Temple checkpoint',1.2)
  }
@@ -676,12 +700,12 @@ function electricArc(length,big){
  g.restore()
 }
 
-function reset(stage=1){
+function reset(stage=1,warping=false){
  setView(baseScale);
  level=stage;desert=stage===4;if(desert)resetRuins();cave=level===2;forest=level===3;
  platforms=desert?dunes:forest?forestMap:cave?cavern:valley;
  endX=desert?ruinsEnd:forest?forestEnd:cave?4880:6600;
- if(level===1)entry={team:[0],form:0,score:0,wallet:0};
+ if(level===1&&!warping)entry={team:[0],form:0,score:0,wallet:0};
  team=new Set(entry.team);
  $('bag').hidden=level===1;
  p={x:105,y:410,vx:0,vy:0,face:1,form:entry.form,flight:0,jet:0,soaked:new Set(),fire:0,burned:new Set(),ghostTime:0,hp:3,on:true,jumps:0,attack:0,cool:0,coyote:.12,run:0};
@@ -2021,7 +2045,7 @@ for(const event of ['pointerdown','pointerup','pointercancel','lostpointercaptur
  addEventListener(event,e=>releaseInput(e.pointerId),true);
 const mapping={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyE:'attack',KeyX:'attack',KeyZ:'attack',KeyF:'attack',KeyQ:'special'};
 addEventListener('keydown',e=>{
- if(mode==='menu')return;
+ if(mode==='menu'||mode==='warp'||mode==='lock')return;
  if(net&&['BracketLeft','BracketRight'].includes(e.code)){if(!e.repeat)travel(e.code==='BracketLeft'?-1:1);return}
  if(e.code==='KeyB'){
   if(!e.repeat&&mode==='play'&&team.size>1){
@@ -2283,7 +2307,7 @@ function update(dt){
 // The browser uses only a Supabase publishable key. Never put a secret here.
 const arenaConfig={url:'https://temewgnvgzyjttyiwwoi.supabase.co',key:'sb_publishable_zP7_bfXY7WMs_YnN3rk6yw__A1uu-Us'};
 let net=null,choice=0,joining=false;
-const locations=['Valley','Cave','Forest'];
+const locations=['Valley','Cave','Forest','Desert'];
 function portrait(f){
  const icon=document.createElement('canvas'),previous=g;
  icon.width=110;icon.height=104;
@@ -2294,7 +2318,7 @@ function portrait(f){
 }
 function portraits(){
  $('heroes').replaceChildren(...[0,8,3].map(portrait));
- $('choices').replaceChildren(...forms.slice(0,11).map(({name},i)=>{
+ $('choices').replaceChildren(...forms.map(({name},i)=>{
   const button=document.createElement('button');button.type='button';
   button.append(portrait(i),name);button.setAttribute('aria-pressed',String(choice===i));
   button.onclick=()=>{
@@ -2304,7 +2328,60 @@ function portraits(){
   return button
  }))
 }
+let warpSession=0;
+const portal=$('portal'),warp=$('warp');
+function closeWarp(){warpSession++;
+ warp.close();$('passcode').value='';$('warpNote').textContent='';
+ if(mode==='warp')mode='play'
+}
+$('cancelWarp').onclick=closeWarp;
+warp.oncancel=e=>{e.preventDefault();closeWarp()};
+portal.onclick=()=>{
+ if(net||mode!=='play')return;
+ clearKeys();mode='warp';warpSession++;$('warpMap').value=level;
+ $('where').value=Math.round(100*p.x/endX);$('where').oninput();
+ warp.showModal();$('passcode').focus()
+};
+$('where').oninput=()=>{$('distance').textContent=$('where').value+'%'};
+$('warpForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(net||mode!=='warp'||$('goWarp').disabled)return;
+ $('goWarp').disabled=true;
+ const field=$('passcode'),note=$('warpNote');
+ const stage=Number($('warpMap').value),fraction=Number($('where').value)/100;
+ const player=p,session=warpSession;
+ try{
+  note.textContent='Checking...';
+  const input=new TextEncoder().encode('pm-warp-v1:'+field.value);field.value='';
+  const digest=await crypto.subtle.digest('SHA-256',input);input.fill(0);
+  const proof=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+  const res=await fetch(arenaConfig.url+'/rest/v1/rpc/pm_warp',{
+   method:'POST',headers:{apikey:arenaConfig.key,'Content-Type':'application/json'},
+   body:JSON.stringify({proof}),signal:AbortSignal.timeout(7000)
+  });
+  if(!res.ok)throw Error();
+  const result=await res.json();
+  if(net||mode!=='warp'||player!==p||session!==warpSession)return;
+  if(result!=='ok'){note.textContent=result==='wait'?'Too many attempts. Try later.':'Incorrect code.';return}
+  closeWarp();
+  if(stage!==level){
+   entry={team:[...team],form:p.form,score,wallet:starWallet};
+   reset(stage,true)
+  }
+  const target=clamp(fraction*endX,35,endX-35);
+  const safe=platforms.filter(row=>row[1]===410).map(([x,y,w])=>clamp(target,x+25,x+w-25))
+    .sort((a,b)=>Math.abs(a-target)-Math.abs(b-target))[0];
+  if(desert&&safe>gateX-35){unlocked=true;doorLift=1;found=3}
+  if(boss?.hp&&boss.state!=='wait'&&safe<arenaLeft){Object.assign(boss,createBoss());battleEntry=null}
+  Object.assign(p,{x:safe,y:410,vx:0,vy:0,on:true,jumps:0,flight:0,fire:0,jet:0,ghostTime:0});
+  inv=2;special=null;shots=[];checkpoint={x:safe};cam=clamp(safe-W*.4,0,Math.max(0,endX+230-W));
+  burst(safe,380,'#9bffff',28);notify('Teleport complete',1.2)
+ }catch{if(session===warpSession)note.textContent='Cannot verify. Check your connection.'}
+ finally{$('goWarp').disabled=false}
+};
+
 function home(){
+ portal.hidden=true;
  if(net)disconnect();
  reset();mode='menu';$('lobby').hidden=false;$('setup').hidden=true;$('home').hidden=false;
  $('game').classList.remove('network');
@@ -2313,7 +2390,7 @@ function home(){
  $('jump').classList.remove('down');$('status').textContent='';$('menuExit').hidden=false;
  portraits()
 }
-$('solo').onclick=()=>{unlock();$('lobby').hidden=true;time=0;reset()};
+$('solo').onclick=()=>{portal.hidden=false;unlock();$('lobby').hidden=true;time=0;reset()};
 $('online').onclick=()=>{
  $('home').hidden=true;$('setup').hidden=false;
  $('status').textContent=arenaConfig.url?'':'Multiplayer is not online yet. You can play Single Player.';
@@ -2361,14 +2438,14 @@ $('joinForm').onsubmit=async e=>{
  }finally{joining=false;$('startOnline').disabled=$('backHome').disabled=false}
 };
 function loadZone(me){
- level=me.zone;desert=false;forest=level===3;cave=level===2;
- platforms=[valley,cavern,forestMap][level-1];endX=[6600,4880,forestEnd][level-1];
+ level=me.zone;desert=level===4;forest=level===3;cave=level===2;
+ platforms=[valley,cavern,forestMap,dunes][level-1];endX=[6600,4880,forestEnd,ruinsEnd][level-1];
  enemies=[];stars=[];shots=[];pickups=[];particles=[];boss=null;special=null;started=true;
  team=new Set([me.form]);$('bag').hidden=true;clearKeys();
  Object.assign(p,{x:me.x,y:me.y,vx:0,vy:0,form:me.form,face:me.face,on:me.y===410,attack:0,jumps:0,coyote:.1});
  cam=clamp(p.x-W*.5,0,Math.max(0,endX+150-W));net.dest=0;net.fire='';
  $('place').textContent=level+' · '+locations[level-1];
- $('prevMap').disabled=level===1;$('nextMap').disabled=level===3;
+ $('prevMap').disabled=level===1;$('nextMap').disabled=level===4;
  net.safe=me.x
 }
 function standings(rows){
@@ -2390,7 +2467,18 @@ function standings(rows){
 function applyWorld(data){
  const me=data.players.find(row=>row.id===net.id);
  if(!me)throw Error('SESSION_EXPIRED');
- if(net.epoch!==data.epoch){loadZone(me);net.epoch=data.epoch}
+ const changed=net.epoch!==data.epoch;
+ if(changed){loadZone(me);net.epoch=data.epoch}
+ if(desert){
+  code=data.puzzle.split('').map(Number);
+  if(!changed&&data.seals>found){beep(730);notify('Seal '+data.seals+' | '+code.slice(0,data.seals).join(' > '))}
+  found=data.seals;unlocked=data.open;
+  if(changed)doorLift=unlocked?1:0;
+ }
+ if(mode==='lock'&&(changed||!me.hp||unlocked)){
+  net.answer=null;mode='play';$('overlay').style.display='none';clearKeys();
+  if(unlocked)notify('Gate unlocked!')
+ }
  if(me.hp<p.hp&&me.hp){shake=3;beep(260,.16,'triangle',80)}
  if(!me.hp){clearKeys();net.fire='';net.dest=0}
  if(data.accepted){p.attack=ATTACK_ANIM_DURATION;beep(460,.09,'sine',790)}
@@ -2415,7 +2503,7 @@ function scheduleSync(delay){
   const dest=net.dest||level;net.dest=0;
   try{
    const data=await arenaRequest({action:'tick',ticket:session.ticket,seq:++session.seq,
-    epoch:session.epoch,x:Math.round(p.x),y:Math.round(p.y),face:p.face,zone:dest,fire});
+    epoch:session.epoch,x:Math.round(p.x),y:Math.round(p.y),face:p.face,zone:dest,fire,answer:net.answer});
    if(net!==session)return;
    session.errors=0;applyWorld(data)
   }catch(err){
@@ -2429,18 +2517,19 @@ function scheduleSync(delay){
  },delay)
 }
 function travel(dir){
- if(!net||!p.hp||net.travel>0||net.dest||level+dir<1||level+dir>3)return;
+ if(!net||!p.hp||net.travel>0||net.dest||level+dir<1||level+dir>4)return;
  net.dest=level+dir
 }
 $('prevMap').onclick=()=>travel(-1);$('nextMap').onclick=()=>travel(1);
 function arenaUpdate(dt){
  if(!p.hp||net.errors){clearKeys();return}
  net.travel=Math.max(0,net.travel-dt);
- $('prevMap').disabled=level===1||net.travel>0; $('nextMap').disabled=level===3||net.travel>0;
+ $('prevMap').disabled=level===1||net.travel>0; $('nextMap').disabled=level===4||net.travel>0;
  movePlayer(dt);
  if(p.y>520){p.x=net.safe;p.y=380;p.vy=0;p.vx=0}
+ if(desert)ruinsStep(dt);
  if(p.on&&p.y===410)net.safe=p.x;
- if(p.x>=endX&&level<3&&keys.right)travel(1);
+ if(p.x>=endX&&level<4&&keys.right)travel(1);
  if(p.x<=24&&level>1&&keys.left)travel(-1);
  p.x=clamp(p.x,23,endX);
  const desired=clamp(p.x-W*.5,0,Math.max(0,endX+150-W));
@@ -2454,7 +2543,7 @@ function arenaUpdate(dt){
 function drawArena(){
  const age=Math.min(.35,(performance.now()-net.last)/1000);
  if(level>1)sign(55,410,'< '+locations[level-2]);
- if(level<3)sign(endX-60,410,locations[level]+' >');
+ if(level<4)sign(endX-60,410,locations[level]+' >');
  for(const [,x,stop,born] of net.drops){
   const y=Math.min(stop,-15+(born+age)*240);
   if(x<cam-20||x>cam+W+20)continue;
@@ -2463,6 +2552,7 @@ function drawArena(){
  for(const r of net.players){
   if(!r.hp||r.zone!==level)continue;
   const local=r.id===net.id,x=local?p.x:r.px,y=local?p.y:r.py;
+  if(r.beam){const [bx,by,dir]=r.beam;g.save();g.translate(bx,by);g.scale(-dir,1);electricArc(laserLength,true);g.restore()}
   if(x<cam-80||x>cam+W+80)continue;
   if(r.shield)circle(x,y-38,49,'#99eeff44','#efffff',2);
   if(!local)creature(r.form,x,y,1.12,r.face,Math.abs(r.x-x)>2,Math.abs(r.y-y)>4,r.att);
@@ -2471,12 +2561,14 @@ function drawArena(){
   for(let i=0;i<5;i++)rect(x-25+i*10,top+11,9,5,2,i<r.hp?(local?'#69ff99':'#ff6767'):'#314058','#18364b',1)
  }
  for(const [,start,y,dir,elapsed,power,f] of net.shots){
+  if(f===11&&power)continue;
   const x=start+dir*(elapsed+age)*(power?910:670);
   if(power)circle(x,y,19,'#fff38b77','#ffdb62',2);
   drawShot({x,y,dir,f})
  }
 }
 function arenaHud(){
+ if(desert&&!unlocked)label(found===3?'Find the Sun Gate':(p.x>monuments[found]?'<  ':'')+'Pyramid '+(found+1)+' / 3'+(p.x<monuments[found]?'  >':''),W/2,80,15,'#fff5b4','center','#49294a');
  rect(12,12,214,56,16,'#102e48e8','#ffffff88',2);
  label(forms[p.form].name,23,28,15,'#fff','left');
  for(let i=0;i<5;i++)heart(32+i*24,51,i<p.hp);

@@ -137,12 +137,18 @@ button{font-family:inherit;cursor:pointer;touch-action:none;color:white;border:0
 <script>
 const c=document.getElementById('c'),$=id=>document.getElementById(id);
 let g=c.getContext('2d');
-let W,H,dpr,scale,baseScale;
+let W,H,dpr,scale,baseScale,viewWidth,viewHeight;
 function setView(s){
- scale=s;W=innerWidth/s;H=innerHeight/s
+ scale=s;W=viewWidth/s;H=viewHeight/s
 }
 function resize(){
  let w=innerWidth,h=innerHeight;
+ // Hidden browser views may briefly report zero height. Never let W become infinite.
+ if(!w||!h){
+  if(baseScale)return;
+  w=960;h=540;
+ }
+ viewWidth=w;viewHeight=h;
  dpr=Math.min(devicePixelRatio||1,2);
  c.width=w*dpr;c.height=h*dpr;
  baseScale=Math.min(h/540,w/590);setView(baseScale);
@@ -521,7 +527,7 @@ function reset(stage=1){
   enemies.push(boss);stars=stars.filter(s=>s.x<arenaStart);
  }
  $('restart').textContent='Restart';
- mode='play';toast='';toastTime=0;$('overlay').style.display='none';clearKeys()
+ mode='play';toast='';toastTime=0;$('overlay').style.display='none';clearKeys(stage>1&&!net)
 }
 let audio,sound=true;
 function unlock(){
@@ -1746,9 +1752,14 @@ function draw(){
  g.globalAlpha=1;g.restore();hud();bossBar()
 }
 const keys={};
+const held=new Map();
 let jumpBuffer=0;
-function clearKeys(){
+function clearKeys(keepDirections=false){
+ for(const [source,k] of held){
+  if(!keepDirections||!['left','right'].includes(k))held.delete(source);
+ }
  for(let k in keys)keys[k]=false;
+ for(const k of held.values())keys[k]=true;
  jumpBuffer=0;specialLock=false;document.querySelectorAll('.pad').forEach(e=>e.classList.remove('down'))
 }
 function press(k){
@@ -1766,10 +1777,21 @@ function press(k){
  keys[k]=true;
 }
 function release(k){keys[k]=false;if(k==='special')specialLock=false}
+function holdInput(source,k){
+ if(mode!=='play'||held.has(source))return;
+ held.set(source,k);
+ if(!keys[k])press(k)
+}
+function releaseInput(source){
+ const k=held.get(source);
+ if(!held.delete(source))return;
+ if(![...held.values()].includes(k))release(k);
+ if(typeof source==='number'&&![...held].some(([s,v])=>typeof s==='number'&&v===k))$(k).classList.remove('down')
+}
 for(let id of ['left','right','jump','attack','special']){
- let el=$(id),ids=new Set();
- el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);ids.add(e.pointerId);el.classList.add('down');press(id)};
- function up(e){ids.delete(e.pointerId);if(!ids.size){el.classList.remove('down');release(id)}}
+ let el=$(id);
+ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('down');holdInput(e.pointerId,id)};
+ function up(e){if(held.get(e.pointerId)===id)releaseInput(e.pointerId)}
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=up;
 }
 const mapping={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyE:'attack',KeyX:'attack',KeyZ:'attack',KeyF:'attack',KeyQ:'special'};
@@ -1785,11 +1807,12 @@ addEventListener('keydown',e=>{
   return
  }
   if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)pause();return}
- if(mapping[e.code]){e.preventDefault();if(!e.repeat)press(mapping[e.code])}
+ const k=mapping[e.code];
+ if(k){e.preventDefault();if(!e.repeat||k==='left'||k==='right')holdInput(e.code,k)}
 });
-addEventListener('keyup',e=>{if(mapping[e.code])release(mapping[e.code])});
+addEventListener('keyup',e=>releaseInput(e.code));
 function show(title,description,resume){
- clearKeys();$('restart').hidden=false;$('resume').textContent='Continue';$('title').textContent=title;$('description').innerHTML=description;
+ clearKeys(resume);$('restart').hidden=false;$('resume').textContent='Continue';$('title').textContent=title;$('description').innerHTML=description;
  $('resume').style.display=resume?'inline-block':'none';$('overlay').style.display='flex'
 }
 function openTeam(){
@@ -2000,7 +2023,7 @@ function update(dt){
  // Ease out before entering the clearing and keep both fighters in frame.
  const fighting=boss?.hp>0&&boss.state!=='wait';
  const approach=boss?.hp?clamp((p.x-arenaLeft)/210,0,1):0;
- const targetScale=baseScale+(Math.min(baseScale*.87,innerWidth/940)-baseScale)*(fighting?1:approach);
+ const targetScale=baseScale+(Math.min(baseScale*.87,viewWidth/940)-baseScale)*(fighting?1:approach);
  const oldWidth=W;
  setView(scale+(targetScale-scale)*(1-Math.exp(-7*dt)));
  cam+=(oldWidth-W)*.5;
@@ -2239,13 +2262,19 @@ function arenaHud(){
 home();addEventListener('load',portraits);
 let last=performance.now();
 function frame(now){
- let dt=Math.min(.05,(now-last)/1000);last=now;
+ // Keep the next frame scheduled even if an update or canvas operation fails.
+ requestAnimationFrame(frame);
+ let dt=clamp((now-last)/1000,0,.05);last=now;
  if(mode==='play'){
   let n=Math.max(1,Math.ceil(dt/.009));
   for(let i=0;i<n&&mode==='play';i++)update(dt/n)
  }
  if(mode==='menu')time+=dt;
- draw();requestAnimationFrame(frame)
+ try{draw()}catch(error){
+  // Clear any incomplete canvas transforms and saved state before retrying.
+  c.width=c.width;
+  throw error
+ }
 }
 requestAnimationFrame(frame);
 </script>

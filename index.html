@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<title>Pokémon M</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -32,10 +33,86 @@ button{font-family:inherit;cursor:pointer;touch-action:none;color:white;border:0
 #description button[aria-pressed=true]{background:#13875f}
 #description canvas{width:60px;height:54px;max-width:95px;object-fit:contain;image-rendering:pixelated}
 @media(max-width:370px){#bag{top:68px;right:15px}}
+[hidden]{display:none!important}
+#lobby{position:absolute;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;touch-action:pan-y;padding:16px;background:linear-gradient(180deg,#0d365235,#0a2b48a8);backdrop-filter:blur(4px)}
+#lobby *{touch-action:manipulation}
+#lobby section{background:#102e48f5;border:2px solid #a9edff87;border-radius:26px;padding:clamp(16px,3vw,32px);width:min(100%,660px);box-shadow:0 12px 0 #09213d66;text-align:center;margin:auto}
+#lobby #home{width:min(100%,445px)}
+#lobby h1{font-size:clamp(36px,6vw,62px);letter-spacing:-.055em;color:#ffdd5c;text-shadow:0 4px #a3501f;margin:0 0 12px}
+#lobby h2{margin:0 0 12px;font-size:26px}
+#lobby p{font-size:13px;font-weight:600;line-height:1.55;color:#c5e1f4;margin:12px auto}
+#lobby button,#menuExit,#travel button{border-radius:14px;background:#225374;padding:12px 15px;font-size:15px}
+#lobby button:hover,#lobby button:focus-visible{outline:2px solid #ffdb61}
+#home button{display:block;width:100%;margin:12px 0 0;font-size:18px;padding:16px}
+#lobby .primary,#menuExit{background:#198859;box-shadow:0 4px #0e5e47}
+#lobby #online{background:#3267c0;box-shadow:0 4px #1c4786}
+#lobby button:disabled{opacity:.55}
+#heroes{display:flex;align-items:end;justify-content:center;margin:10px 0 22px}
+#heroes canvas{width:26%;height:auto;image-rendering:pixelated}
+#heroes canvas:nth-child(2){width:34%}
+#nick{user-select:text;touch-action:auto;width:min(100%,300px);padding:11px 16px;font:700 16px system-ui;border-radius:12px;color:#14314a;border:2px solid #81b9cb}
+#choices{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}
+#choices button{padding:6px 1px;font-size:clamp(10px,1.3vw,12px);background:#1b4260}
+#choices canvas{width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
+#choices [aria-pressed=true]{background:#19695f;outline:2px solid #8cffd3}
+#lobby #status{color:#ffdc81;max-width:430px}
+#lobby #startOnline{width:52%;margin-left:8px}
+#menuExit{background:#53667b;box-shadow:none}
+#travel{position:absolute;left:12px;top:78px;background:#0d243ecf;border-radius:12px;display:flex;align-items:center;font-size:12px;font-weight:800;gap:7px}
+#travel button{padding:8px 12px}
+#travel button:disabled{opacity:.4}
+#rank{position:absolute;right:12px;top:66px;background:#0d243edb;border:1px solid #afdbf766;border-radius:12px;padding:8px 10px;width:185px;font-size:12px;pointer-events:none}
+#rank div{display:flex;justify-content:space-between;font-weight:700;gap:6px}
+#rank strong{color:#ffda64;font-size:10px;letter-spacing:1px}
+#rank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rank .self{color:#81ffce}
+#rank small{color:#afcfe4}
+#events{position:absolute;left:50%;top:19%;transform:translateX(-50%);white-space:pre-line;text-align:center;pointer-events:none;font-size:14px;font-weight:850;background:#15304bec;padding:8px 14px;border-radius:13px;color:#fff4bb}
+#events:empty{display:none}
+@media(max-width:600px){
+ #choices{grid-template-columns:repeat(4,1fr)}
+ #rank{width:136px;top:65px;font-size:10px}
+ #events{top:29%;font-size:12px;width:88%}
+ #travel{top:55px;gap:3px;font-size:10px}
+ #travel button{padding:7px 10px}
+}
+@media(max-height:460px){
+ #rank{top:50px;font-size:10px;width:138px}
+ #travel{top:56px}
+ #heroes canvas{max-width:68px}
+ #lobby #home{padding:10px 25px}
+ #home button{padding:9px}
+}
+@media(max-width:380px){.group{gap:4px}#controls{padding:0 2%}.pad{width:49px;height:49px}}
+#game.network #hint{display:none}
+#lobby:not([hidden])~button,#lobby:not([hidden])~#controls,#lobby:not([hidden])~#hint{visibility:hidden}
+@media(max-width:1150px){#hint{display:none}}
+#rank strong{letter-spacing:.3px}
 </style>
 </head>
 <body>
 <div id="game">
+<div id="lobby">
+<section id="home">
+<h1>Pokémon M</h1>
+<div id="heroes" aria-hidden="true"></div>
+<button class="primary" id="solo">Single Player</button>
+<button id="online">Multiplayer</button>
+</section>
+<section id="setup" hidden>
+<h2>Multiplayer</h2>
+<form id="joinForm" novalidate>
+<input id="nick" autocomplete="nickname" minlength="2" maxlength="16" required aria-label="Player name" placeholder="Enter your player name">
+<div id="choices" aria-label="Choose your Pokémon"></div>
+<p>5 hearts · Knockout +1 · Defeat −1<br>⭐ +5 energy · Press Q at 50 to fire three shots</p>
+<p role="status" id="status"></p>
+<button type="button" id="backHome">Back</button>
+<button class="primary" type="submit" id="startOnline">Start</button>
+</form>
+</section>
+</div>
+<div id="travel" hidden><button id="prevMap" aria-label="Previous map">◀</button><span id="place"></span><button id="nextMap" aria-label="Next map">▶</button></div>
+<div id="rank" hidden></div><div id="events" aria-live="polite"></div>
 <canvas id="c"></canvas>
 <button id="bag" aria-label="Team bag" title="Choose a Pokemon (B cycles)">&#127890;</button>
 <button id="pause" aria-label="Pause">Ⅱ</button>
@@ -54,7 +131,7 @@ button{font-family:inherit;cursor:pointer;touch-action:none;color:white;border:0
 <div id="hint">A D / ← → &nbsp; Move　 ·　 SPACE &nbsp; Jump　 ·　 E / X &nbsp; Attack　 ·　 Q &nbsp; Special (50 stars)</div>
 <div id="overlay"><div class="card">
 <h1 id="title"></h1><p id="description"></p>
-<button id="resume">Continue</button><button class="secondary" id="restart">Restart</button>
+<button id="menuExit">Main menu</button><button id="resume">Continue</button><button class="secondary" id="restart">Restart</button>
 </div></div>
 </div>
 <script>
@@ -1515,7 +1592,7 @@ function drawSpecial(){
 function ghostActive(){return p.form===6&&p.ghostTime>0}
 function startSpecial(){
  if(mode!=='play'||special||specialLock||ghostActive()||flying())return;
- if(starWallet<50){notify('Za posebni napad potrebuješ 50 zvezdic! ('+starWallet+'/50)',1.8);return}
+ if(starWallet<50){notify('You need 50 stars for a special attack! ('+starWallet+'/50)',1.8);return}
  starWallet-=50;
  if(p.form===8){
   p.flight=10;p.vy=-250;p.on=false;
@@ -1568,6 +1645,8 @@ function heart(x,y,on){
  fill(on?'#ff5d70':'#628597');stroke('#fff',1.9);if(on)circle(-5,-5,2.3,'#ffaab4');g.restore()
 }
 function hud(){
+ if(mode==='menu')return;
+ if(net){arenaHud();return}
  let S=clamp(1/scale,.9,1.35);
  if(W<700)S=Math.min(S,1.08);
  g.save();g.scale(S,S);let w=W/S;
@@ -1595,7 +1674,7 @@ function hud(){
   label(toast,W/2,118,Math.min(16,width/(toast.length*.61)),'#fff');
   g.restore()
  }
- if(level===1&&!started&&time<12){
+ if(mode!=='menu'&&level===1&&!started&&time<12){
   let x=clamp(p.x-cam+102,130,W-130),y=ground+(H-540)*.62-145;
   g.save();g.globalAlpha=.94;
   rect(x-116,y-19,232,48,16,'#fffdf1','#78a8a5',2);
@@ -1613,7 +1692,7 @@ function draw(){
  if(forest){
   sign(250,410,'1-3 >');
   for(const x of forestChecks)if(x>cam-60&&x<cam+W+60)sign(x,410,checkpoint.x>=x?'SAVE':'FLAG');
-  if(boss.state==='wait')sign(arenaStart-106,410,'BOSS');if(!boss.hp)sign(endX-170,410,'GOAL');
+  if(boss?.state==='wait')sign(arenaStart-106,410,'BOSS');if(boss&&!boss.hp)sign(endX-170,410,'GOAL');
  }else if(cave){
   sign(249,410,'1-2 >');sign(794,410,'JUMP');sign(4760,410,'GOAL');
  }else{
@@ -1626,6 +1705,7 @@ function draw(){
   g.restore()
  }
  }
+ if(net)drawArena();
  for(let s of stars){
   if(s.got||s.x<cam-20||s.x>cam+W+20)continue;
   let y=s.y+sin(time*3+s.x*.03)*4;
@@ -1638,7 +1718,7 @@ function draw(){
   if(m.boss){drawGuardian(m);continue}
   ellipse(m.x,m.floor-2,21,5,'#20463738');monster(m)
  }
- if(!boss?.hp&&endX<cam+W+100){
+ if(!net&&!boss?.hp&&endX<cam+W+100){
   rect(endX-5,190,10,220,5,'#fff2c6','#956537');
   star(endX,184,17);
   g.beginPath();g.moveTo(endX+4,202);g.quadraticCurveTo(endX+45,190+sin(time*4)*6,endX+95,207);g.lineTo(endX+72,228);g.lineTo(endX+95,253);g.quadraticCurveTo(endX+40,239,endX+4,251);g.closePath();fill('#f25f66');stroke('#b94050',2);
@@ -1654,7 +1734,7 @@ function draw(){
   g.globalAlpha=.42;
  }
  if(flying())label(Math.ceil(p.flight)+' s',p.x,p.y<215?p.y+20:p.y-104,15,'#ffec99','center','#493024');
- if(special?.form===10||p.jet>0||special?.form===9||flying()||p.fire>0||special?.form===7||ghostActive()||inv<=0||Math.floor(inv*12)%2===0)creature(p.form,p.x,p.y,1.12,p.face,Math.abs(p.vx)>30&&!p.on?false:Math.abs(p.vx)>30,!p.on,p.form===9?(special?.form===9||p.jet):p.form===8?p.fire:p.attack);
+ if((!net||p.hp>0)&&(special?.form===10||p.jet>0||special?.form===9||flying()||p.fire>0||special?.form===7||ghostActive()||inv<=0||Math.floor(inv*12)%2===0))creature(p.form,p.x,p.y,1.12,p.face,Math.abs(p.vx)>30&&!p.on?false:Math.abs(p.vx)>30,!p.on,p.form===9?(special?.form===9||p.jet):p.form===8?p.fire:p.attack);
  if(p.form===10&&special?.form===10)drawVioletLaser();
  if(p.form===9&&(p.jet>0||special?.form===9))drawWaterJet(special?.form===9);
  if(p.fire>0&&p.form===8)drawBreath();
@@ -1675,6 +1755,13 @@ function press(k){
  if(mode!=='play')return;
  unlock();started=true;
  if(k==='jump'&&!keys.jump)jumpBuffer=.14;
+ if(net){
+  if(!p.hp)return;
+  if(k==='special'){
+   if(starWallet>=50)net.fire='special';else notify('You need 50 energy',1.2)
+  }else if(k==='attack'&&!net.fire)net.fire='normal';
+  keys[k]=true;return
+ }
  if(k==='special'&&!specialLock){startSpecial();specialLock=true}
  keys[k]=true;
 }
@@ -1687,6 +1774,8 @@ for(let id of ['left','right','jump','attack','special']){
 }
 const mapping={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyE:'attack',KeyX:'attack',KeyZ:'attack',KeyF:'attack',KeyQ:'special'};
 addEventListener('keydown',e=>{
+ if(mode==='menu')return;
+ if(net&&['BracketLeft','BracketRight'].includes(e.code)){if(!e.repeat)travel(e.code==='BracketLeft'?-1:1);return}
  if(e.code==='KeyB'){
   if(!e.repeat&&mode==='play'&&team.size>1){
    const roster=[...team];
@@ -1705,7 +1794,7 @@ function show(title,description,resume){
 }
 function openTeam(){
  if(mode==='bag'){pause();return}
- if(level===1||mode!=='play')return;
+ if(net||level===1||mode!=='play')return;
  mode='bag';
  show('Your team','Choose a Pok&eacute;mon',true);
  $('restart').hidden=true;
@@ -1731,6 +1820,7 @@ function openTeam(){
 }
 $('bag').onclick=openTeam;
 function pause(){
+ if(net){home();return}
  if(mode==='next'){
   entry={team:[...team],form:p.form,score,wallet:starWallet};
   reset(level+1);notify(forest?'Firefly Forest | Find Charizard': 'Crystal Cavern | Open the bag to switch',3);return
@@ -1742,8 +1832,8 @@ function pause(){
 $('pause').onclick=pause;$('resume').onclick=pause;
 $('restart').onclick=()=>{unlock();if(mode==='lost'&&battleEntry&&boss?.hp)retryBattle();else reset(mode==='win'?1:level)};
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪':'×';if(sound){unlock();beep(680)}};
-addEventListener('blur',()=>{clearKeys();if(started&&mode==='play')pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&mode==='play')pause()});
+addEventListener('blur',()=>{clearKeys();if(!net&&started&&mode==='play')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearKeys();if(!net&&started&&mode==='play')pause()}});
 function hurt(fall=false){
  if(ghostActive()){
   if(fall){
@@ -1784,14 +1874,7 @@ function hit(m,damage=1){
  beep(250,.14,'triangle',680);score+=3
  }else{burst(m.x,m.y-22,'#fff5a9',5);beep(170,.08)}
 }
-function update(dt){
- time+=dt;toastTime-=dt;shake=Math.max(0,shake-dt*28);inv-=dt;
- p.flight=Math.max(0,p.flight-dt);p.fire=Math.max(0,p.fire-dt);
- if(p.form!==8)p.fire=0;
- p.jet=p.form===9?Math.max(0,p.jet-dt):0;
- p.cool-=dt;p.attack-=dt;jumpBuffer-=dt;
- p.ghostTime=Math.max(0,p.ghostTime-dt);
- updateSpecial(dt);
+function movePlayer(dt){
  const f=forms[p.form],dir=(keys.right?1:0)-(keys.left?1:0);
  if(dir&&p.form!==8)p.face=dir;
  let target=dir*f.speed,accel=p.on?2400:1500;
@@ -1806,7 +1889,7 @@ function update(dt){
   burst(p.x,p.y-2,extra?'#bbf776':'#fff4be',7,100);
   beep(extra?490:320,.15,'sine',extra?970:670);
  }
- if(keys.attack&&p.cool<=0&&!special){
+ if(!net&&keys.attack&&p.cool<=0&&!special){
   p.cool=f.delay;p.attack=ATTACK_ANIM_DURATION;
   if(p.form===10){
    shots.push({...violetOrigin(),dir:p.face,f:10,vx:p.face*710,life:1.08,age:0});
@@ -1834,6 +1917,17 @@ function update(dt){
    p.y=y;p.vy=0;p.on=true;p.jumps=0;break
   }
  }
+}
+function update(dt){
+ time+=dt;toastTime-=dt;shake=Math.max(0,shake-dt*28);inv-=dt;
+ p.flight=Math.max(0,p.flight-dt);p.fire=Math.max(0,p.fire-dt);
+ if(p.form!==8)p.fire=0;
+ p.jet=p.form===9?Math.max(0,p.jet-dt):0;
+ p.cool-=dt;p.attack-=dt;jumpBuffer-=dt;
+ p.ghostTime=Math.max(0,p.ghostTime-dt);
+ if(net){arenaUpdate(dt);return}
+ updateSpecial(dt);
+ movePlayer(dt);
  if(p.y>520){hurt(true);if(mode!=='play')return}
  for(let s of stars)if(!s.got&&Math.abs(s.x-p.x)<29&&Math.abs(s.y-(p.y-29))<37){
   s.got=true;score++;starWallet++;burst(s.x,s.y,'#ffe568',6,100);beep(830,.11,'sine',1280,.035)
@@ -1934,7 +2028,214 @@ function update(dt){
   }else show('Firefly Forest complete!', 'Stars: '+score+' | '+team.size+' / '+forms.length+' Pok&eacute;mon<br>All three levels complete!',false)
  }
 }
-reset();
+// The browser uses only a Supabase publishable key. Never put a secret here.
+const arenaConfig={url:'',key:''};
+let net=null,choice=0,joining=false;
+const locations=['Valley','Cave','Forest'];
+function portrait(f){
+ const icon=document.createElement('canvas'),previous=g;
+ icon.width=110;icon.height=104;
+ try{
+  g=icon.getContext('2d');creature(f,55,98,f<5?1.26:1,1,false,false,0,.4)
+ }finally{g=previous}
+ return icon
+}
+function portraits(){
+ $('heroes').replaceChildren(...[0,8,3].map(portrait));
+ $('choices').replaceChildren(...forms.map(({name},i)=>{
+  const button=document.createElement('button');button.type='button';
+  button.append(portrait(i),name);button.setAttribute('aria-pressed',String(choice===i));
+  button.onclick=()=>{
+   choice=i;
+   [...$('choices').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
+  };
+  return button
+ }))
+}
+function home(){
+ if(net)disconnect();
+ reset();mode='menu';$('lobby').hidden=false;$('setup').hidden=true;$('home').hidden=false;
+ $('game').classList.remove('network');
+ $('rank').hidden=$('travel').hidden=true;$('events').textContent='';
+ $('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');
+ $('jump').classList.remove('down');$('status').textContent='';$('menuExit').hidden=false;
+ portraits()
+}
+$('solo').onclick=()=>{unlock();$('lobby').hidden=true;time=0;reset()};
+$('online').onclick=()=>{
+ $('home').hidden=true;$('setup').hidden=false;
+ $('status').textContent=arenaConfig.url?'':'Multiplayer is not online yet. You can play Single Player.';
+ $('startOnline').disabled=!arenaConfig.url;
+ $('nick').focus()
+};
+$('backHome').onclick=home;$('menuExit').onclick=home;
+function arenaRequest(payload,leave=false){
+ return fetch(arenaConfig.url+'/rest/v1/rpc/pm_play',{
+  method:'POST',headers:{apikey:arenaConfig.key,'Content-Type':'application/json'},
+  body:JSON.stringify({req:payload}),keepalive:leave,signal:leave?undefined:AbortSignal.timeout(5500)
+ }).then(async response=>{
+  const data=await response.json();
+  if(!response.ok)throw Error(data.message||'SERVER_ERROR');
+  return data
+ })
+}
+function disconnect(){
+ const session=net;net=null;
+ if(!session)return;
+ clearTimeout(session.timer);
+ arenaRequest({action:'leave',ticket:session.ticket},true).catch(()=>{})
+}
+addEventListener('pagehide',()=>{if(net)home()});
+$('joinForm').onsubmit=async e=>{
+ e.preventDefault();if(joining)return;
+ const nick=$('nick').value.trim(),avatar=choice;
+ if(!/^[A-Za-z0-9_ČŠŽčšž-]{2,16}$/.test(nick)){
+  $('status').textContent='Use 2–16 letters, numbers, hyphens or underscores.';return
+ }
+ if(!arenaConfig.url)return
+ unlock();joining=true;$('startOnline').disabled=$('backHome').disabled=true;
+ $('status').textContent='Connecting…';
+ try{
+  const ticket=crypto.randomUUID();
+  const data=await arenaRequest({action:'join',ticket,nick,avatar});
+  reset();
+  net={ticket,id:data.id,epoch:-1,seq:0,players:[],shots:[],drops:[],fire:'',dest:0,errors:0,feed:[],last:performance.now()};
+  $('game').classList.add('network');
+  $('lobby').hidden=true;$('rank').hidden=$('travel').hidden=false;
+  $('pause').textContent='×';$('pause').setAttribute('aria-label','Leave match');
+  applyWorld(data);scheduleSync(90)
+ }catch(err){
+  $('status').textContent=({NAME_TAKEN:'That name is taken. Try another.',WORLD_FULL:'The world is full. Try again later.'})[err.message]||'Could not connect. Try again.'
+ }finally{joining=false;$('startOnline').disabled=$('backHome').disabled=false}
+};
+function loadZone(me){
+ level=me.zone;forest=level===3;cave=level===2;
+ platforms=[valley,cavern,forestMap][level-1];endX=[6600,4880,forestEnd][level-1];
+ enemies=[];stars=[];shots=[];pickups=[];particles=[];boss=null;special=null;started=true;
+ team=new Set([me.form]);$('bag').hidden=true;clearKeys();
+ Object.assign(p,{x:me.x,y:me.y,vx:0,vy:0,form:me.form,face:me.face,on:me.y===410,attack:0,jumps:0,coyote:.1});
+ cam=clamp(p.x-W*.5,0,Math.max(0,endX+150-W));net.dest=0;net.fire='';
+ $('place').textContent=level+' · '+locations[level-1];
+ $('prevMap').disabled=level===1;$('nextMap').disabled=level===3;
+ net.safe=me.x
+}
+function standings(rows){
+ const signature=JSON.stringify(rows.map(r=>[r.id,r.zone,r.name,r.points,r.kills]));
+ if(signature===net.board)return;
+ net.board=signature;
+ const heading=document.createElement('strong');heading.textContent='TOP · '+rows.length+'   /   KILLS / PTS';
+ const list=[heading];
+ rows.forEach((r,i)=>{
+  if(i>=5&&r.id!==net.id)return;
+  const line=document.createElement('div'),name=document.createElement('span'),score=document.createElement('b');
+  if(r.id===net.id)line.className='self';
+  name.textContent=(i+1)+'. '+r.name+'  '+'⁰¹²³'[r.zone];
+  score.textContent=r.kills+' / '+r.points;score.style.whiteSpace='nowrap';
+  line.append(name,score);list.push(line)
+ });
+ $('rank').replaceChildren(...list)
+}
+function applyWorld(data){
+ const me=data.players.find(row=>row.id===net.id);
+ if(!me)throw Error('SESSION_EXPIRED');
+ if(net.epoch!==data.epoch){loadZone(me);net.epoch=data.epoch}
+ if(me.hp<p.hp&&me.hp){shake=3;beep(260,.16,'triangle',80)}
+ if(!me.hp){clearKeys();net.fire='';net.dest=0}
+ if(data.accepted){p.attack=ATTACK_ANIM_DURATION;beep(460,.09,'sine',790)}
+ if(starWallet<data.energy)beep(830,.11,'sine',1250);
+ starWallet=data.energy;p.hp=me.hp;
+ net.me=me;net.revive=data.revive;net.travel=data.travel;
+ net.players=data.players.map(r=>{
+  const old=net.players.find(o=>o.id===r.id&&o.zone===r.zone);
+  const smooth=old&&Math.abs(old.x-r.x)<260&&r.hp&&old.hp;
+  return {...r,px:smooth?old.px:r.x,py:smooth?old.py:r.y}
+ });
+ net.last=performance.now();net.shots=data.shots||[];net.drops=data.stars||[];net.feed=data.feed||[];
+ standings(net.players);
+ $('special').classList.toggle('ready',starWallet>=50)
+}
+function scheduleSync(delay){
+ const session=net;
+ session.timer=setTimeout(async()=>{
+  if(net!==session)return;
+  const sent=performance.now();
+  const fire=net.fire||(keys.attack?'normal':'');net.fire='';
+  const dest=net.dest||level;net.dest=0;
+  try{
+   const data=await arenaRequest({action:'tick',ticket:session.ticket,seq:++session.seq,
+    epoch:session.epoch,x:Math.round(p.x),y:Math.round(p.y),face:p.face,zone:dest,fire});
+   if(net!==session)return;
+   session.errors=0;applyWorld(data)
+  }catch(err){
+   if(net!==session)return;
+   if(err.message==='SESSION_EXPIRED'||++session.errors>=5){
+    home();$('online').click();$('status').textContent='Disconnected. Press Start to rejoin.';return
+   }
+  }
+  const interval=session.errors?700:session.players.length===1&&!fire&&!session.shots.length?300:135;
+  scheduleSync(Math.max(30,interval-(performance.now()-sent)))
+ },delay)
+}
+function travel(dir){
+ if(!net||!p.hp||net.travel>0||net.dest||level+dir<1||level+dir>3)return;
+ net.dest=level+dir
+}
+$('prevMap').onclick=()=>travel(-1);$('nextMap').onclick=()=>travel(1);
+function arenaUpdate(dt){
+ if(!p.hp||net.errors){clearKeys();return}
+ net.travel=Math.max(0,net.travel-dt);
+ $('prevMap').disabled=level===1||net.travel>0; $('nextMap').disabled=level===3||net.travel>0;
+ movePlayer(dt);
+ if(p.y>520){p.x=net.safe;p.y=380;p.vy=0;p.vx=0}
+ if(p.on&&p.y===410)net.safe=p.x;
+ if(p.x>=endX&&level<3&&keys.right)travel(1);
+ if(p.x<=24&&level>1&&keys.left)travel(-1);
+ p.x=clamp(p.x,23,endX);
+ const desired=clamp(p.x-W*.5,0,Math.max(0,endX+150-W));
+ cam+=(desired-cam)*(1-Math.exp(-7*dt));
+ for(const r of net.players){
+  r.px+=(r.x-r.px)*(1-Math.exp(-15*dt));r.py+=(r.y-r.py)*(1-Math.exp(-15*dt))
+ }
+ for(const v of particles){v.life-=dt;v.x+=v.vx*dt;v.y+=v.vy*dt}
+ particles=particles.filter(v=>v.life>0)
+}
+function drawArena(){
+ const age=Math.min(.35,(performance.now()-net.last)/1000);
+ if(level>1)sign(55,410,'< '+locations[level-2]);
+ if(level<3)sign(endX-60,410,locations[level]+' >');
+ for(const [,x,stop,born] of net.drops){
+  const y=Math.min(stop,-15+(born+age)*240);
+  if(x<cam-20||x>cam+W+20)continue;
+  circle(x,y,17,'#ffe14b55');star(x,y,13);star(x,y,7,'#fff5a3',null)
+ }
+ for(const r of net.players){
+  if(!r.hp||r.zone!==level)continue;
+  const local=r.id===net.id,x=local?p.x:r.px,y=local?p.y:r.py;
+  if(x<cam-80||x>cam+W+80)continue;
+  if(r.shield)circle(x,y-38,49,'#99eeff44','#efffff',2);
+  if(!local)creature(r.form,x,y,1.12,r.face,Math.abs(r.x-x)>2,Math.abs(r.y-y)>4,r.att);
+  const top=Math.max(31,y-112);
+  label(r.name,x,top,14,local?'#adffbd':'#fff','center','#122c46');
+  for(let i=0;i<5;i++)rect(x-25+i*10,top+11,9,5,2,i<r.hp?(local?'#69ff99':'#ff6767'):'#314058','#18364b',1)
+ }
+ for(const [,start,y,dir,elapsed,power,f] of net.shots){
+  const x=start+dir*(elapsed+age)*(power?910:670);
+  if(power)circle(x,y,19,'#fff38b77','#ffdb62',2);
+  drawShot({x,y,dir,f})
+ }
+}
+function arenaHud(){
+ rect(12,12,214,56,16,'#102e48e8','#ffffff88',2);
+ label(forms[p.form].name,23,28,15,'#fff','left');
+ for(let i=0;i<5;i++)heart(32+i*24,51,i<p.hp);
+ star(164,39,12);label(starWallet,181,40,15,'#fff','left');
+ const feed=net.feed.slice(0,3).map(([,a,b])=>a+' knocked out '+b).join('\n');
+ const message=net.errors?'Reconnecting…':!p.hp?'Respawning in '+Math.ceil(net.revive)+' s':toastTime>0?toast:'';
+ const text=[message,feed].filter(Boolean).join('\n');
+ if($('events').textContent!==text)$('events').textContent=text
+}
+
+home();addEventListener('load',portraits);
 let last=performance.now();
 function frame(now){
  let dt=Math.min(.05,(now-last)/1000);last=now;
@@ -1942,6 +2243,7 @@ function frame(now){
   let n=Math.max(1,Math.ceil(dt/.009));
   for(let i=0;i<n&&mode==='play';i++)update(dt/n)
  }
+ if(mode==='menu')time+=dt;
  draw();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

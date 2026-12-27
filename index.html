@@ -1927,6 +1927,7 @@ function update(dt){
  p.ghostTime=Math.max(0,p.ghostTime-dt);
  if(net){arenaUpdate(dt);return}
  updateSpecial(dt);
+ const oldY=p.y;
  movePlayer(dt);
  if(p.y>520){hurt(true);if(mode!=='play')return}
  for(let s of stars)if(!s.got&&Math.abs(s.x-p.x)<29&&Math.abs(s.y-(p.y-29))<37){

@@ -2567,7 +2567,7 @@ function update(dt){
   if(p.bite>0&&p.bite<=.26&&!p.bitten.has(m)){
    const o=koraMouth(),dx=(m.x-o.x)*p.face;
    if(dx>=-23&&dx<156&&Math.abs(m.y-25-o.y)<54){
-    p.bitten.add(m);hit(m,2);burst(m.x,m.y-24,'#ffb579',10);
+    p.bitten.add(m);hit(m);burst(m.x,m.y-24,'#ffb579',10);
     if(m.hp<=0)continue
    }
   }

@@ -817,20 +817,28 @@ function miraidon(t,moving,att){
 }
 // Koraidon. Reference coordinates use four source pixels per sprite cell.
 const koraFrames=new Map();
-function koraFrame(frame,run,attack){
- const key=frame+8*Number(run)+16*Number(attack);
+function koraFrame(frame,run,attack,air=false,laser=false){
+ const key=frame+8*Number(run)+16*Number(attack)+32*Number(air)+64*Number(laser);
  if(koraFrames.has(key))return koraFrames.get(key);
  const canvas=document.createElement('canvas'),w=96,h=96;
  canvas.width=w;canvas.height=h;
  const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),pixels=new Uint8Array(w*h);
  const colors=['','211a22','514b57','6b6771','a9a0a9','eeebee','ffffff','9b3639','e64940','f98170','622638','05234a','02579c','12367d','ff2880','bd0858','5d1449','ffc939','414147','2a292e','ffbba4'];
- const wave=sin(frame*Math.PI/4),step=run?Math.round(wave*3)*4:0;
- const sway=4*Math.round(wave*2),breath=Math.round(wave)*4;
- let dx=0,dy=0;
+ const wave=sin(frame*Math.PI/4),stride=run&&!air&&!laser;
+ const step=stride?Math.round(wave*7)*4:air?-24:laser?12:0;
+ const lift=stride?Math.round(cos(frame*Math.PI/4)*7)*4:0;
+ const sway=4*Math.round(wave*4);
+ const breath=air?-8:laser?8:stride?-Math.abs(Math.round(wave*3))*4:Math.round(wave*2)*4;
+ const lunge=laser?4:attack?[4,8,-4,-16,-20,-12,-4,0][frame]:0;
+ const gape=laser?16:attack?[0,12,24,28,8,0,0,0][frame]:0;
+ let dx=0,dy=breath,leg=false;
+ // Anchor both legs at the hips while the feet travel in opposite arcs.
+ const weight=y=>leg?clamp((y-245)/85,0,1):1;
  function shape(c,...v){
   let low=h,high=0;
   for(let k=0;k<v.length;k+=2){
-   v[k]=(v[k]+dx)/4;v[k+1]=(v[k+1]+dy)/4;
+   const mix=weight(v[k+1]);
+   v[k]=(v[k]+dx*mix)/4;v[k+1]=(v[k+1]+dy*mix+breath*(1-mix))/4;
    low=Math.min(low,v[k+1]);high=Math.max(high,v[k+1])
   }
   for(let y=Math.max(0,Math.floor(low));y<Math.min(h,high);y++){
@@ -847,7 +855,8 @@ function koraFrame(frame,run,attack){
   for(let k=2;k<v.length;k+=2){
    const x=v[k-2],y=v[k-1],u=v[k],z=v[k+1],n=Math.ceil(Math.hypot(u-x,z-y)/3);
    for(let j=0;j<=n;j++){
-    const a=Math.round((x+(u-x)*j/n+dx-2)/4),b=Math.round((y+(z-y)*j/n+dy-2)/4);
+    const py=y+(z-y)*j/n,mix=weight(py);
+    const a=Math.round((x+(u-x)*j/n+dx*mix-2)/4),b=Math.round((py+dy*mix+breath*(1-mix)-2)/4);
     for(let t=-r;t<=r;t++)pixels.fill(c,(b+t)*w+a-r,(b+t)*w+a+r+1)
    }
   }
@@ -858,30 +867,31 @@ function koraFrame(frame,run,attack){
  shape(5,274,177,308,148,308,172,298,199,319,183,300,211,274,213);
  shape(5,265,215,295,200,326,200,302,218,292,234,316,236,326,244,292,250);
  strip(1,0,293,225,323,201,293,200,268,217);
- dy=sway;
+ dy=sway+(air?-16:0);
  shape(7,304,259,336,225,348,186,369,153,376,160,358,196,356,242,344,271,322,290);
  shape(8,331,240,346,203,348,181,370,156,364,182,353,195,349,234);
  for(let j=0;j<5;j++)strip(9,0,347-j*3,189+j*12,357-j*2,192+j*12);
  strip(5,0,349,192,361,186);strip(4,0,333,233,342,237);
  strip(1,0,357,197,357,244,343,270);
- dy=0;
+ dy=breath;
  shape(19,178,252,239,231,324,263,338,282,308,309,245,321,185,305);
  shape(18,193,261,231,255,262,273,289,292,310,299,260,314,207,304);
  shape(5,194,257,219,264,239,288,213,300,197,288);
  shape(4,277,270,314,271,330,286,304,294,281,284);
  shape(5,284,273,308,274,323,292,298,291);
  strip(1,0,261,266,280,273,301,302,315,302);
- const tip=46+breath;
+ dy+=Math.round(cos(frame*Math.PI/4)*2)*4;
+ const tip=46;
  shape(4,116,122,146,82,174,69,186,57,222,tip,254,tip+5,275,74,286,107,286,156,304,179,319,180,302,187,282,170,276,150,277,101,266,78,228,tip+14,201,tip+21,164,92,139,130);
  strip(5,0,144,99,183,67,211,54,245,54,268,69,279,90,281,113);
  strip(1,0,148,105,182,75,212,63,240,63,270,80,280,108,282,151,296,178,309,182);
  // Rear leg and grounded claws.
- dx=-step;dy=run?-Math.max(0,step):0;
+ leg=true;dx=-step;dy=air?-28:-Math.max(0,lift);
  shape(7,166,241,114,264,98,286,90,322,59,344,79,345,74,352,103,349,124,337,121,313,135,285,174,307,196,316,218,286);
  shape(8,111,270,134,265,129,285,119,305,124,334,107,348,85,346,104,338,78,339,98,327,100,287);
  strip(10,0,84,334,105,330,117,333);strip(1,0,72,345,81,342,98,345);
  shape(10,124,279,174,297,190,315,161,301);
- dx=dy=0;
+ leg=false;dx=lunge;
  // Three upright feathers and the swept multicolour crown.
  dy=breath;
  for(const [x,y,a] of [[52,88,-22],[70,77,-14],[87,53,-2],[112,54,8],[131,87,19]]){
@@ -900,6 +910,7 @@ function koraFrame(frame,run,attack){
  shape(4,198,169,254,129,250,176,261,163,250,205,202,206);
  shape(3,210,177,230,151,218,180,220,192,249,168,239,195,219,205);
  // Body, front shoulder and blue neck fins.
+ dx=0;
  shape(7,106,187,125,141,150,132,181,157,202,178,264,199,290,255,256,268,221,242,213,273,170,285,147,229);
  shape(8,125,170,145,133,173,144,176,170,222,183,214,220,184,239,160,271,143,224);
  shape(10,198,197,224,220,252,214,246,251,216,262,211,234);
@@ -913,14 +924,14 @@ function koraFrame(frame,run,attack){
  shape(16,251,264,265,259,268,271,258,267,254,277);
  strip(20,1,214,195,235,201);strip(6,0,211,193,218,201,220,191);strip(6,0,228,199,239,201);
  // Forward leg.
- dy=0;dx=step;
+ leg=true;dy=air?-40:Math.min(0,lift);dx=step;
  shape(7,208,248,244,278,264,288,279,313,318,336,334,351,306,351,298,360,281,349,267,360,272,333,237,308,202,287);
  shape(8,233,272,253,282,272,306,288,318,314,334,326,348,308,343,298,356,279,345,267,353,276,328,244,311,233,295);
  shape(9,271,307,288,318,313,332,310,336,288,326);
  strip(1,0,288,350,291,343,309,355,312,362);
  strip(1,0,316,348,325,355,334,355);
  strip(10,0,235,297,248,301);
- dx=0;dy=breath;
+ leg=false;dx=0;dy=breath;
  // Dark throat tyre, red foreclaw, snout and eye.
  shape(18,118,211,135,192,162,199,192,238,188,276,167,288,129,266,113,243);
  shape(3,117,226,138,209,158,230,149,250,163,266,141,260,127,248,114,245);
@@ -932,7 +943,8 @@ function koraFrame(frame,run,attack){
  shape(8,148,205,166,201,165,222,185,244,182,265,170,274,171,255,163,268,151,261,155,245,163,243,154,225);
  shape(9,152,213,159,208,157,224,164,236,150,231);
  strip(5,0,153,207,160,206,156,220);
- dx=attack?-8:0;
+ dx=lunge;
+ dy-=gape/2;
  shape(7,90,197,105,184,119,161,132,167,148,134,150,161,174,141,168,168,154,192,169,197,144,205,108,207);
  shape(8,94,193,113,189,127,176,141,149,143,177,164,149,161,178,148,195,127,200,108,200);
  shape(1,81,176,94,166,120,170,116,184,99,184,94,194);
@@ -947,10 +959,17 @@ function koraFrame(frame,run,attack){
  strip(17,0,118,181,125,176);strip(9,0,128,185,138,181);
  strip(7,0,119,197,131,186,141,193);
  strip(2,0,126,199,151,198,161,201);
+ if(gape){
+  shape(1,70,202,130,198,122,222+gape,75,215+gape);
+  shape(15,76,203+gape,110,210,119,216+gape,72,218+gape);
+  shape(6,80,204,87,219,94,204);
+  shape(6,101,204,105,213,110,204);
+  dy+=gape;
+ }
  shape(8,69,211,106,204,125,201,116,222,101,225,100,235,88,244,85,228,73,230,64,237);
  strip(7,0,65,233,81,220,98,223,105,207);
  strip(1,0,91,207,109,204,120,209);
- if(attack){shape(1,90,204,124,201,113,217,91,215);strip(6,0,95,205,99,210,104,204)}
+ if(laser)strip(17,1,79,202-gape/2,104,204-gape/2);
  for(let j=w;j<pixels.length-w;j++){
   const id=pixels[j]||((pixels[j-1]||pixels[j+1]||pixels[j-w]||pixels[j+w])?2:0);
   if(!id)continue;
@@ -1653,10 +1672,13 @@ function drawVioletLaser(){
  }
  violetOrb(13,time);g.restore()
 }
-function creature(f,x,y,s=1,dir=1,move=false,air=false,att=0,t=time){
+function creature(f,x,y,s=1,dir=1,move=false,air=false,att=0,t=time,action=null){
  if(f===12){
   g.save();g.translate(x,y);g.scale(-dir*s,s);g.imageSmoothingEnabled=false;
-  g.drawImage(koraFrame(Math.floor(t*(move?16:9))%8,move,att>0),-49,-98,102,102);
+  const age=net&&action?Math.min(.35,(performance.now()-net.last)/1000):0;
+  const life=Math.max(0,(action?.bite||0)-age),laser=!!action?.beam&&!action.bite;
+  const frame=life>0?clamp(Math.floor((.48-life)/.06),0,7):Math.floor(t*(laser?18:move?16:5))%8;
+  g.drawImage(koraFrame(frame,move,life>0,air,laser),-49,-98,102,102);
   g.restore();return
  }
  if(f===11){g.save();g.translate(x,y);g.scale(-dir*s,s);miraidon(t,move,att);g.restore();return}
@@ -2273,7 +2295,7 @@ function draw(){
   g.globalAlpha=.42;
  }
  if(flying())label(Math.ceil(p.flight)+' s',p.x,p.y<215?p.y+20:p.y-104,15,'#ffec99','center','#493024');
- if((!net||p.hp>0)&&(p.bite>0||special?.form===12||special?.form===10||p.jet>0||special?.form===9||flying()||p.fire>0||special?.form===7||ghostActive()||inv<=0||Math.floor(inv*12)%2===0))creature(p.form,p.x,p.y,1.12,p.face,Math.abs(p.vx)>30&&!p.on?false:Math.abs(p.vx)>30,!p.on,p.form===9?(special?.form===9||p.jet):p.form===8?p.fire:p.attack);
+ if((!net||p.hp>0)&&(p.bite>0||special?.form===12||special?.form===10||p.jet>0||special?.form===9||flying()||p.fire>0||special?.form===7||ghostActive()||inv<=0||Math.floor(inv*12)%2===0))creature(p.form,p.x,p.y,1.12,p.face,Math.abs(p.vx)>30&&!p.on?false:Math.abs(p.vx)>30,!p.on,p.form===9?(special?.form===9||p.jet):p.form===8?p.fire:p.attack,time,p.form===12?(net?net.me:{bite:p.bite,beam:special?.form===12}):null);
  if(!net&&p.form===12&&p.bite>0){const o=koraMouth();spectralBite(o.x,o.y,p.face,p.bite)}
  if(p.form===10&&special?.form===10)drawVioletLaser();
  if(p.form===9&&(p.jet>0||special?.form===9))drawWaterJet(special?.form===9);
@@ -2874,7 +2896,7 @@ function drawArena(){
   else if(r.beam){const [bx,by,dir]=r.beam;g.save();g.translate(bx,by);g.scale(-dir,1);electricArc(laserLength,true);g.restore()}
   if(x<cam-80||x>cam+W+80)continue;
   if(r.shield)circle(x,y-38,49,'#99eeff44','#efffff',2);
-  if(!local)creature(r.form,x,y,1.12,r.face,Math.abs(r.x-x)>2,Math.abs(r.y-y)>4,r.att);
+  if(!local)creature(r.form,x,y,1.12,r.face,Math.abs(r.x-x)>2,Math.abs(r.y-y)>4,r.att,time,r);
   const top=Math.max(31,y-112);
   label(r.name,x,top,14,local?'#adffbd':'#fff','center','#122c46');
   for(let i=0;i<5;i++)rect(x-25+i*10,top+11,9,5,2,i<r.hp?(local?'#69ff99':'#ff6767'):'#314058','#18364b',1)

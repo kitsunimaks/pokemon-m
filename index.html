@@ -966,7 +966,7 @@ function koraFrame(frame,run,attack,air=false,laser=false){
  strip(1,0,84,171,101,168,112,177);
  strip(7,0,119,197,131,186,141,193);
  strip(2,0,126,199,151,198,161,201);
- // Pixel-aligned eyes follow the upper jaw, above the crest and cheek details.
+ // Narrow eyes tucked under the crest, with a shorter far eye.
  const palette={'#':1,W:6,Y:17};
  function eye(x,y,rows){
   const start=Math.round((y+dy)/4)*w+Math.round((x+dx)/4);
@@ -974,15 +974,8 @@ function koraFrame(frame,run,attack,air=false,laser=false){
    for(let k=0;k<row.length;k++)if(row[k]!=='.')pixels[start+j*w+k]=palette[row[k]]
   })
  }
- eye(64,148,[
-  '..#####..','.#######.','##WWWWW##','#WYYYWW##','#YWW#YWW#',
-  '#YWW#YWW#','#Y###YWW#','#Y###YW##','##YYYWW##','.##WWW##.','..#####..'
- ]);
- eye(108,140,[
-  '....#######..','..##########.','.##WWWWWWWW##','##WWYYYYWWWW#',
-  '#WWYYYYYYWWW#','#WYWW###YYWW#','#WYWW###YYWW#','#WY#####YYWW#',
-  '#WYY###YYWW##','##WYYYYYWW##.','.##WWWWWW##..','..########...'
- ]);
+ eye(88,168,['###.','#WY#','.#Y#','..#.']);
+ eye(112,164,['....##','..##W#','##WWY#','#Y#Y#.','.###..']);
  if(gape){
   shape(1,70,202,130,198,122,222+gape,75,215+gape);
   shape(15,76,203+gape,110,210,119,216+gape,72,218+gape);

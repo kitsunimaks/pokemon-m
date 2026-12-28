@@ -775,11 +775,6 @@ function miraFrame(i,cast){
  shape(13,396,342,424,332,449,337,437,353,404,354);
  shape(7,397,342,429,333,437,340,402,351);
  strip(1,0,400,350,407,347);strip(1,0,382,311,385,334);
- shape(9,381,306,387,301,386,330,381,326);
- shape(1,429,310,442,289,461,294,458,323,442,343,432,336);
- shape(9,433,309,442,294,456,298,454,310,437,324);
- shape(10,434,322,450,310,451,324,443,335,436,333);
- strip(1,0,445,313,444,329);strip(11,0,451,311,451,323);
  // Twin branched antennae.
  for(let side=0;side<2;side++){
   const x=side?469:383,y=side?287:279;
@@ -800,6 +795,20 @@ function miraFrame(i,cast){
  }
  shape(10,355,217,367,222,381,253,399,239,409,248,389,295,377,296);
  shape(10,448,270,469,267,481,220,504,209,490,260,507,252,472,306,457,305);
+ // Keep both eyes clear of the moving antennae. The far eye is foreshortened.
+ function eye(x,y,width,height){
+  function patch(color,...points){
+   shape(color,...points.map((v,k)=>k%2?y+v*height:x+v*width))
+  }
+  patch(1,0,.32,.26,.05,.79,0,1,.2,.96,.72,.68,1,.2,.96,0,.76);
+  patch(9,.12,.36,.33,.16,.76,.12,.88,.26,.8,.67,.59,.84,.21,.76);
+  patch(11,.11,.44,.28,.24,.62,.22,.76,.45,.65,.78,.38,.86,.14,.72);
+  patch(1,.17,.43,.33,.28,.53,.32,.58,.64,.41,.76,.22,.69);
+  patch(10,.16,.68,.38,.77,.66,.64,.57,.84,.23,.82);
+  patch(9,.24,.29,.45,.29,.45,.47,.24,.47)
+ }
+ eye(360,285,41,58);
+ eye(414,272,73,72);
  // Outline only the silhouette. No anti-aliasing or interpolated palette values.
  for(let k=w;k<pixels.length-w;k++){
   const id=pixels[k]||((pixels[k-1]||pixels[k+1]||pixels[k-w]||pixels[k+w])?1:0);

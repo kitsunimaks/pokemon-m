@@ -958,16 +958,31 @@ function koraFrame(frame,run,attack,air=false,laser=false){
  shape(8,94,193,113,189,127,176,141,149,143,177,164,149,161,178,148,195,127,200,108,200);
  shape(1,81,176,94,166,120,170,116,184,99,184,94,194);
  shape(12,83,171,105,173,86,187);
- shape(17,114,175,132,171,124,184,119,184);
- strip(6,0,121,175,130,173);strip(6,0,146,161,147,168);
+ strip(6,0,146,161,147,168);
  strip(10,0,101,192,108,196,109,191);
  strip(11,0,52,133,67,145,92,151);strip(11,0,88,124,94,152);
  strip(11,0,105,126,105,157);strip(13,0,118,129,114,151,108,167);
  strip(15,0,137,123,128,152);strip(14,0,135,107,148,94);
  strip(1,0,84,171,101,168,112,177);
- strip(17,0,118,181,125,176);strip(9,0,128,185,138,181);
  strip(7,0,119,197,131,186,141,193);
  strip(2,0,126,199,151,198,161,201);
+ // Pixel-aligned eyes follow the upper jaw, above the crest and cheek details.
+ const palette={'#':1,W:6,Y:17};
+ function eye(x,y,rows){
+  const start=Math.round((y+dy)/4)*w+Math.round((x+dx)/4);
+  rows.forEach((row,j)=>{
+   for(let k=0;k<row.length;k++)if(row[k]!=='.')pixels[start+j*w+k]=palette[row[k]]
+  })
+ }
+ eye(64,148,[
+  '..#####..','.#######.','##WWWWW##','#WYYYWW##','#YWW#YWW#',
+  '#YWW#YWW#','#Y###YWW#','#Y###YW##','##YYYWW##','.##WWW##.','..#####..'
+ ]);
+ eye(108,140,[
+  '....#######..','..##########.','.##WWWWWWWW##','##WWYYYYWWWW#',
+  '#WWYYYYYYWWW#','#WYWW###YYWW#','#WYWW###YYWW#','#WY#####YYWW#',
+  '#WYY###YYWW##','##WYYYYYWW##.','.##WWWWWW##..','..########...'
+ ]);
  if(gape){
   shape(1,70,202,130,198,122,222+gape,75,215+gape);
   shape(15,76,203+gape,110,210,119,216+gape,72,218+gape);
